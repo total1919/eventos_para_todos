@@ -1,0 +1,350 @@
+@baseUrl = http://127.0.0.1:8000/api/v1/
+
+### K1 - Lista de categorías (público) -> 200
+GET {{baseUrl}}categorias/
+
+### K2 - Crear categoría sin token -> 401
+POST {{baseUrl}}categorias/
+Content-Type: application/json
+
+{
+    "nombre": "prueba"
+}
+
+### K3 - Ver una categoría específica (público) -> 200 (o 404 si no existe)
+GET {{baseUrl}}categorias/2/
+
+### K3 - Ver una categoría inexistente (público) -> 404
+GET {{baseUrl}}categorias/100/
+
+### A2 - Login correcto -> 200 (acces y refresh)
+# @name login
+POST {{baseUrl}}auth/token/
+Content-Type: application/json
+
+    {
+        "username": "admin",
+        "password": "admin1234"
+    }
+
+###
+@acces = {{login.response.body.access}}
+@refresh = {{login.response.body.refresh}}
+
+### A2 - Credenciales incorrectas -> 401
+POST {{baseUrl}}auth/token/
+    Content-Type: application/json
+
+{
+    "username": "admin",
+    "password": "wrongpassword"
+}
+
+### A3 - Refresh token correcto -> 200 (nuevo access)
+POST {{baseUrl}}auth/token/refresh/
+    Content-Type: application/json
+
+    {
+        "refresh": "{{refresh}}"
+    }
+
+### K2 - Crear categoría con token -> 201
+POST {{baseUrl}}categorias/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "nombre": "prueba"
+}
+
+### K2 - nombre vacío -> 400
+POST {{baseUrl}}categorias/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "nombre": ""
+}
+
+### A1 - Registro correcto -> 201 (id, username, email)
+POST {{baseUrl}}auth/registro/
+Content-Type: application/json
+
+{
+    "username": "ana",
+    "email": "nuevo_usuario@example.com",
+    "password": "Clave.Segura2026",
+    "password2": "Clave.Segura2026"
+}
+
+### A1 - Usuario repetido -> 400
+POST {{baseUrl}}auth/registro/
+Content-Type: application/json
+
+{
+    "username": "nuevo_usuario",
+    "password": "contraseña_segura",
+    "password2": "contraseña_segura"
+}
+
+### A1 - Contraseñas no coinciden -> 400
+POST {{baseUrl}}auth/registro/
+Content-Type: application/json
+
+{
+    "username": "nuevo_usuario2",
+    "email": "nuevo_usuario2@example.com",
+    "password": "contraseña_segura",
+    "password2": "contraseña_insegura"
+}
+
+### A1 - contraseña débil -> 400
+POST {{baseUrl}}auth/registro/
+Content-Type: application/json  
+
+{
+    "username": "nuevo_usuario3",
+    "email": "nuevo_usuario3@example.com",
+    "password": "12356789",
+    "password2": "12356789"
+}
+
+### A4 - Perfil con token -> 200
+GET {{baseUrl}}auth/perfil/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+### A4 - Perfil sin token -> 401
+GET {{baseUrl}}auth/perfil/ 
+
+### T1 - Lista de etiquetas (público) -> 200
+GET {{baseUrl}}etiquetas/
+
+### T2 - Crear etiqueta sin token -> 401
+POST {{baseUrl}}etiquetas/
+Content-Type: application/json
+
+{
+    "nombre": "etiqueta_prueba"
+}
+
+### T2 - Crear etiqueta con token -> 201
+POST {{baseUrl}}etiquetas/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "nombre": "etiqueta_prueba"
+}
+
+### T2 - nombre vacío -> 400
+POST {{baseUrl}}etiquetas/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "nombre": ""
+}
+
+### Etiqueta individual no existente -> 404
+GET {{baseUrl}}etiquetas/10/
+
+### - Crear evento -> 201
+POST {{baseUrl}}eventos/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo":"Festival de Jazz",
+    "descripcion": "Tarde de jazz con bandas locales",
+    "lugar": "Parque Bicentenario",
+    "categoria": "1",
+    "etiquetas":[1]
+}
+
+### E2 - Datos inválidos -> 400 (una clave por campo)
+POST {{baseUrl}}eventos/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo":"ab",
+    "descripcion": "corta",
+    "lugar": "",
+    "categoria": "999",
+    "etiquetas":[999]
+}
+
+### E2 - Sin token -> 401
+POST {{baseUrl}}eventos/
+Content-Type: application/json
+
+{
+    "titulo":"Festival de Jazz",
+    "descripcion": "Tarde de jazz con bandas locales",
+    "lugar": "Parque Bicentenario",
+}
+
+### E1 - Listado con sobre -> (count, next, previous, results)
+GET {{baseUrl}}eventos/?search=jazz&ordering=-id/
+
+### E1 - Página inexistente -> 404
+GET {{baseUrl}}eventos/?page=999/
+
+### E3 - Detalle -> 200
+GET {{baseUrl}}eventos/1/
+
+### E4 - PUT completo como dueño -> 200
+PUT {{baseUrl}}eventos/1/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo":"Festival de Jazz 2026",
+    "descripcion": "Tarde de jazz con bandas locales y food trucks",
+    "lugar": "Parque Bicentenario",
+    "categoria": "1",
+    "etiquetas":[1]
+}
+
+### E4 - PUT incompleto -> 400
+PUT {{baseUrl}}eventos/1/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo":"Solo el titulo"
+}
+
+### E5 - PATCH parcial -> 200
+PATCH {{baseUrl}}eventos/1/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "lugar":"Teatro municipal"
+}
+
+### E4 - Sin token -> 401 
+PATCH {{baseUrl}}eventos/1/
+Content-Type: application/json
+
+{
+    "lugar":"Otro lugar"
+}
+
+### Login como ana (segundo usuario)
+# @name loginAna
+POST  {{baseUrl}}auth/token/
+Content-Type: application/json
+
+{
+    "username":"ana",
+    "password":"Clave.Segura2026"
+}
+
+###
+@accessAna = {{loginAna.response.body.access}}
+
+### E5 - Editar evento ajeno -> 403
+PATCH {{baseUrl}}eventos/1/
+Content-Type: application/json
+Authorization: Bearer {{accessAna}}
+
+{
+    "lugar":"Lugar de Ana"
+}
+
+### E6 - Eliminar evento ajeno -> 403
+DELETE {{baseUrl}}eventos/1/
+Content-Type: application/json
+Authorization: Bearer {{accessAna}}
+
+### E4 - Evento inexistente -> 404
+PATCH {{baseUrl}}eventos/999/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "lugar":"Nada"
+}
+
+### E6 - Eliminar como dueño -> 204 (sin cuerpo)
+DELETE {{baseUrl}}eventos/1/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+### Ruta inexistente -> 404 en Json
+GET {{baseUrl}}algo-noexiste/
+
+### K5 - Crear categoria de prueba
+# @name nuevaCat
+POST {{baseUrl}}categorias/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "nombre": "Deportes"
+}
+
+###
+@catId = {{nuevaCat.response.body.id}}
+
+### Crear evento con esa categoria -> 201
+# @name nuevoEv
+POST {{baseUrl}}eventos/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo": "Maratón de la ciudad",
+    "descripcion": "Carrera de 10 km por el centro",
+    "lugar": "Plaza de Armas",
+    "categoria": "{{catId}}"
+}
+
+###
+@evId = {{nuevoEv.response.body.id}} 
+
+### - Eliminar categoria con eventos -> 409
+DELETE  {{baseUrl}}categorias/{{catId}}/
+Authorization: Bearer {{acces}}
+
+### - Eliminar el evento -> 204
+DELETE {{baseUrl}}eventos/{{evId}}/
+Authorization: Bearer {{acces}}
+
+### K5 - eliminar categoria ya sin eventos -> 204
+DELETE {{baseUrl}}categorias/{{catId}}/
+Authorization: Bearer {{acces}}
+
+### K5 - Categoria inexistente -> 404
+DELETE {{baseUrl}}/categorias/999/
+Authorization: Bearer {{acces}}
+
+### - Evento sin categoria ni etiquetas -> categoria null, listas vacias
+POST {{baseUrl}}eventos/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo":"Evento sencillo",
+    "descripcion": "Sin categoria ni etiquetas",
+    "lugar":"Biblioteca"
+}
+
+### El organizador sale del token aunque el cliente envie otro -> "organizador" es tu usuario
+POST {{baseUrl}}eventos/
+Content-Type: application/json
+Authorization: Bearer {{acces}}
+
+{
+    "titulo":"Evento con organizador falso",
+    "descripcion":"Intento de enviar otro organizador",
+    "lugar": "Biblioteca",
+    "organizador":"ana"
+}
+
+### Filtro mios = 1 con token -> solo tus eventos
+GET {{baseUrl}}eventos/?mios=1
+Authorization: Bearer {{acces}}
